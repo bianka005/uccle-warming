@@ -1,0 +1,6 @@
+variant,n_years,first_year,linear_slope_C_per_decade,theil_sen_slope_C_per_decade,quad_coef_p_value_HAC,break_year,slope_before_C_per_decade,slope_after_C_per_decade,sup_F
+"Main series (>=80 % days, gaps filled with TAVG)",191,1833,0.0920,0.0944,0.0002,1986.0000,0.0536,0.4186,29.7653
+Strict months (>=90 % days),188,1833,0.0892,0.0903,0.0004,1986.0000,0.0535,0.4134,26.5382
+Recorded daily mean (TAVG) used wherever available (1973+),191,1833,0.0919,0.0943,0.0002,1986.0000,0.0534,0.4192,29.6645
+No gap filling (drops 25 years: 2000-2024),168,1833,0.0629,0.0642,0.2337,1986.0000,0.0525,0.4191,5.5593
+"Main series, start 1886 (after move to Uccle site)",138,1886,0.1296,0.1309,0.1681,1986.0000,0.0672,0.3963,20.9130
