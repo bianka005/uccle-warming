@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is Brussels warming faster than it used to? – 190 years of temperature at Uccle</title>
+<meta name="description" content="Statistical analysis of the Uccle (Brussels) temperature record 1833–2025: model selection and change-point detection.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌡️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body>
+<nav aria-label="Sections">
+  <a class="brand" href="#top">Uccle warming</a>
+  <a href="#intro">Introduction</a><a href="#question">Question</a><a href="#data">Data</a><a href="#methods">Methods</a>
+  <a href="#analysis1">Analysis 1</a><a href="#analysis2">Analysis 2</a><a href="#figures">Figures</a>
+  <a href="#results">Results</a><a href="#limits">Limitations</a><a href="#conclusion">Conclusion</a><a href="#refs">References</a>
+</nav>
+
+<header class="hero" id="top">
+  <h1>Is Brussels warming faster than it used to?</h1>
+  <p class="q">Using 191 annual temperatures measured at Uccle since 1833, we test whether the warming trend is a straight line, or whether its <b>rate has increased</b> – and when.</p>
+  <div id="stripes" role="img" aria-label="Warming stripes for Uccle, 1833 to 2025"></div>
+  <div id="tip" aria-live="polite"></div>
+  <div class="kpis">
+    <div class="kpi"><b>+0.09 °C</b><span>per decade, straight-line trend 1833–2025</span></div>
+    <div class="kpi r"><b>+0.39 °C</b><span>per decade, trend 1975–2025 – over four times the long-term rate</span></div>
+    <div class="kpi r"><b>1986</b><span>best estimate of when the warming rate increased (plausible range wide: 1951–1996)</span></div>
+    <div class="kpi"><b>+1.7 °C</b><span>mean of 1996–2025 compared with 1833–1900</span></div>
+  </div>
+</header>
+
+<main>
+<section id="intro">
+  <h2>Introduction and motivation</h2>
+  <p>Uccle, in the south of Brussels, hosts the weather station of the Royal Meteorological Institute (RMI/KMI). Its temperature record starts in 1833 and is one of the longest continuous series in Europe, which makes it unusually good for asking a question about <em>shape</em>: not only “is it getting warmer?”, but “is the warming speeding up?”.</p>
+  <p>A single trend line hides this. If the temperature rose at a constant rate, a straight line would be enough. If the rate increased, a straight line understates today’s warming and overstates the past. Mathematics gives us tools to decide between these descriptions without relying on the eye.</p>
+</section>
+
+<section id="question">
+  <h2>Research question and objectives</h2>
+  <p class="note"><b>Is the long-term warming trend at Uccle (1833–2025) linear, or has the warming rate increased – and if so, when and by how much?</b></p>
+  <ul>
+    <li>Build a clean, reproducible annual temperature series from raw daily data.</li>
+    <li>Compare a linear model against curved models, using criteria that penalise needless complexity.</li>
+    <li>Estimate a possible break in the trend and quantify how certain its date and size are.</li>
+    <li>Check that conclusions survive different data-handling choices.</li>
+  </ul>
+</section>
+
+<section id="data">
+  <h2>Dataset and data sources</h2>
+  <p><b>Primary source:</b> NOAA NCEI, <em>Global Historical Climatology Network – Daily</em> (GHCN-Daily), station BE000006447 (Uccle), downloaded on 29 November 2026. The underlying observations come from the Belgian weather service RMI/KMI. The file has 70,480 daily rows from 2 January 1833 to 1 November 2026 with daily maximum (TMAX), minimum (TMIN) and mean (TAVG) temperature in °C.</p>
+  <p><b>Published reference values</b> from RMI-based pages (the coldest year 1879 at about 7.0 °C, the warmest years 2020 and 2022 at about 12.2 °C, a 1961–1990 mean of 9.8 °C) were used only to sanity-check our series, never as input.</p>
+  <figure><img src="assets/fig5_data_coverage.png" alt="Number of valid days per year for TMAX, TMIN and TAVG" loading="lazy">
+  <figcaption><b>Figure 5.</b> Coverage of the raw data. TAVG exists only from 1973. From 2000 to 2024 roughly a quarter to a third of TMAX/TMIN days are missing, which matters for how we build the series. <a href="assets/fig5_data_coverage.pdf">PDF</a></figcaption></figure>
+</section>
+
+<section id="methods">
+  <h2>Data preparation and methodology</h2>
+  <ul>
+    <li><b>Quality control.</b> No duplicate dates and no values outside −40…50 °C. 14 days had TMAX below TMIN (physically impossible) and were removed; 316 calendar days have no row at all.</li>
+    <li><b>Daily mean.</b> TAVG exists only after 1972, so for a consistent record the daily mean is the mid-range \((T_{max}+T_{min})/2\). Where one of them is missing but TAVG exists (3,635 days), TAVG is converted to the same scale by adding 0.087 °C – the measured average difference between the two definitions over 15,675 days with both (standard deviation 0.77 °C).</li>
+    <li><b>Monthly and annual means.</b> A month needs at least 80 % of its days; a year needs all 12 valid months. This leaves 191 of 193 years (1833–2025); 2006 and 2015 are excluded. 2026 is incomplete and excluded.</li>
+    <li><b>Anomalies.</b> Annual means minus the 1961–1990 average (10.09 °C), so that \(y_t\) is “how much warmer than the reference period”.</li>
+    <li><b>Dependence.</b> Neighbouring years are correlated (lag-1 residual autocorrelation about 0.2), so ordinary standard errors are too optimistic. We use Newey–West (HAC) standard errors and, for the break test, a simulation that includes autocorrelated noise.</li>
+  </ul>
+</section>
+
+<section id="analysis1">
+  <h2>Mathematical analysis 1: is the trend a straight line?</h2>
+  <p><b>Idea.</b> Fit polynomials in time by least squares and ask whether extra curvature is justified. With \(u_t=(\text{year}_t-1929)/100\):</p>
+  <div class="formula">$$y_t=\beta_0+\beta_1u_t+\beta_2u_t^2+\varepsilon_t,\qquad \hat{\boldsymbol\beta}=\arg\min\sum_t\bigl(y_t-\mathbf x_t^{\top}\boldsymbol\beta\bigr)^2$$</div>
+  <p>If \(\beta_2>0\), the warming rate itself increases: the instantaneous rate is \(\frac{dy}{dt}=\beta_1+2\beta_2u\) (per century). Nested models are compared with the F-test and with information criteria that penalise parameters:</p>
+  <div class="formula">$$F=\frac{(\mathrm{SSE}_0-\mathrm{SSE}_1)/q}{\mathrm{SSE}_1/(n-k)},\qquad \mathrm{AIC}=n\ln\frac{\mathrm{SSE}}{n}+2k,\qquad \mathrm{BIC}=n\ln\frac{\mathrm{SSE}}{n}+k\ln n$$</div>
+  <p><b>Results.</b> The straight line rises by 0.092 °C per decade (95 % HAC interval 0.065–0.119). Adding curvature improves the fit significantly (F = 17.96, p = 3.5·10⁻⁵; HAC test of \(\beta_2\): p = 0.0002), and AIC falls from −122.0 to −137.5. A cubic term does not help (F-test p = 0.097; BIC worse). In the quadratic model the warming rate grows from 0.05 °C/decade in 1900 (0.02–0.08) to 0.12 in 1950, 0.20 in 2000 and 0.24 in 2025 (0.16–0.32).</p>
+  <p><b>Meaning.</b> A constant-rate description is rejected: the warming rate is not constant. But the quadratic model is only a smooth compromise – it still gives only 0.24 °C/decade today, whereas the trend over 1975–2025 is 0.39 °C/decade. That suggests the change is more abrupt than a parabola, which motivates Analysis 2.</p>
+</section>
+
+<section id="analysis2">
+  <h2>Mathematical analysis 2: a change-point in the trend</h2>
+  <p><b>Idea.</b> Fit two connected straight lines that meet at an unknown break year \(\tau\) (a “hockey stick”). For every candidate \(\tau\) the model is linear in its parameters, so we choose the \(\tau\) with the smallest squared error:</p>
+  <div class="formula">$$y_t=a+b_1(t-\tau)+\delta\,\max(t-\tau,0)+\varepsilon_t,\qquad \hat\tau=\arg\min_{\tau}\ \mathrm{SSE}(\tau)$$</div>
+  <p>Here \(b_1\) is the slope before \(\tau\) and \(b_1+\delta\) the slope after. Because \(\tau\) was <em>searched</em>, the usual F-distribution does not apply. We therefore compare the observed statistic \(\sup_\tau F(\tau)\) with its distribution under the null hypothesis “straight line plus autocorrelated AR(1) noise”, simulated 2,000 times. Confidence intervals come from a second simulation around the fitted hockey-stick (parametric bootstrap, fixed seed 42).</p>
+  <p><b>Results.</b> The best break is <b>1986</b>. The slope is 0.05 °C/decade before (95 % CI 0.02–0.08) and <b>0.42 °C/decade after</b> (0.21–0.68); the increase of 0.36 °C/decade has interval 0.18–0.63. The test statistic is 29.8, while 99 % of the null simulations stay below 15.1 – none of the 2,000 exceeded it (p &lt; 0.001). The hockey stick also has the lowest AIC (−146.1) and BIC (−129.9) and the smallest cross-validation error.</p>
+  <p class="note"><b>What is and is not certain.</b> That the slope increased is very well supported. <em>When</em> is not: the error curve is almost flat between 1978 and 1996, and the 95 % interval for the break year is 1951–1996 (its upper end is the edge of the search window). Read “1986” as “somewhere from the 1970s to the 1990s”, not as a precise date.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Model</th><th>Parameters</th><th>RMSE (°C)</th><th>AIC</th><th>BIC</th><th>Blocked CV RMSE (°C)</th></tr>
+    <tr><td>Linear</td><td>2</td><td>0.715</td><td>−122.0</td><td>−112.3</td><td>0.765</td></tr>
+    <tr><td>Quadratic</td><td>3</td><td>0.683</td><td>−137.5</td><td>−124.5</td><td>0.722</td></tr>
+    <tr><td>Cubic</td><td>4</td><td>0.678</td><td>−138.3</td><td>−122.0</td><td>0.755</td></tr>
+    <tr class="best"><td>Piecewise (break year counted)</td><td>4</td><td>0.665</td><td>−146.1</td><td>−129.9</td><td>0.681</td></tr>
+  </table></div>
+  <p>Blocked cross-validation hides ten consecutive blocks of about 19 years in turn, fits on the rest and predicts the hidden block; it rewards models that generalise rather than memorise.</p>
+</section>
+
+<section id="figures">
+  <h2>Visualisations</h2>
+  <figure><img src="assets/fig1_trend_models.png" alt="Annual anomalies with linear and quadratic fits" loading="lazy">
+  <figcaption><b>Figure 1.</b> Annual anomalies with the linear and quadratic fits and their 95 % HAC bands. The curve is flat until about 1900 and then bends upward; the straight line misses both ends. <a href="assets/fig1_trend_models.pdf">PDF</a></figcaption></figure>
+  <figure><img src="assets/fig2_changepoint.png" alt="Piecewise-linear fit and bootstrap distribution of the break year" loading="lazy">
+  <figcaption><b>Figure 2.</b> (a) Hockey-stick fit with bootstrap band. (b) Break years found in 2,000 simulated datasets: they cluster in the 1980s–1990s but with a long tail to earlier decades. <a href="assets/fig2_changepoint.pdf">PDF</a></figcaption></figure>
+  <figure><img src="assets/fig3_warming_rates.png" alt="Warming rate over time and linear trends for different periods" loading="lazy">
+  <figcaption><b>Figure 3.</b> (a) Instantaneous warming rate of the quadratic model (a straight line, because it is the derivative of a parabola). (b) Linear trends in fixed windows with 95 % intervals: 1833–1900 and 1900–1975 are statistically indistinguishable from zero, 1975–2025 is 0.39 °C/decade. <a href="assets/fig3_warming_rates.pdf">PDF</a></figcaption></figure>
+  <figure><img src="assets/fig4_warming_stripes.png" alt="Warming stripes for Uccle" loading="lazy">
+  <figcaption><b>Figure 4.</b> Warming stripes: one stripe per year, colour scale symmetric around the 1961–1990 mean. <a href="assets/fig4_warming_stripes.pdf">PDF</a></figcaption></figure>
+</section>
+
+<section id="results">
+  <h2>Results and interpretation</h2>
+  <p>Both analyses answer the research question the same way: <b>the warming at Uccle is not at a constant rate.</b> Until the 1970s the series is close to flat (slope 0.03 °C/decade for 1900–1975, interval −0.03 to 0.09); afterwards it climbs at roughly 0.4 °C/decade. The ten warmest years in the record include 2022, 2023, 2020, 2014, 2018, 2025, 2024, 2011, 2007 and 2019; the coldest is 1879.</p>
+  <h3>Do the conclusions depend on data choices?</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Series variant</th><th>Years</th><th>Linear slope (°C/dec)</th><th>Break year</th><th>Slope before</th><th>Slope after</th><th>sup-F</th></tr>
+    <tr><td>Main series</td><td>191</td><td>0.092</td><td>1986</td><td>0.054</td><td>0.419</td><td>29.8</td></tr>
+    <tr><td>Months need ≥ 90 % of days</td><td>188</td><td>0.089</td><td>1986</td><td>0.054</td><td>0.413</td><td>26.5</td></tr>
+    <tr><td>Recorded mean (TAVG) wherever it exists</td><td>191</td><td>0.092</td><td>1986</td><td>0.053</td><td>0.419</td><td>29.7</td></tr>
+    <tr><td>Start in 1886 (after move to the Uccle site)</td><td>138</td><td>0.130</td><td>1986</td><td>0.067</td><td>0.396</td><td>20.9</td></tr>
+    <tr><td>No gap filling (loses 2000–2024)</td><td>168</td><td>0.063</td><td>1986</td><td>0.052</td><td>0.419</td><td>5.6</td></tr>
+  </table></div>
+  <p>The break year and the post-break slope are stable in every variant. The last row is not a like-for-like comparison: without gap filling the 25 years from 2000 to 2024 drop out, removing the strongest part of the evidence, so a smaller test statistic is expected. For the series starting in 1886, curvature is no longer significant on its own (HAC p = 0.17), while the hockey-stick still stands.</p>
+</section>
+
+<section id="limits">
+  <h2>Limitations</h2>
+  <ul>
+    <li><b>Our series is slightly warmer in the past than the published one.</b> Our 1961–1990 mean is 10.09 °C against 9.8 °C published, and 1879 is 7.44 °C against about 7.0 °C, while 2020 and 2022 match (12.18 and 12.21 °C). If the published series is the better homogenised one, our long-term warming may be underestimated by a few tenths of a degree. We cannot tell the cause from this data alone.</li>
+    <li><b>Early record.</b> The first decades were measured at another site and instruments and practices changed; no homogenisation was applied here.</li>
+    <li><b>Mid-range mean.</b> \((T_{max}+T_{min})/2\) differs from a true 24-hour mean; the 0.087 °C offset assumes it is stable over time (TAVG minus mid-range ranges from −0.15 to −0.03 °C across decades, with no trend).</li>
+    <li><b>Gaps</b> in 2000–2024 are filled from TAVG; the TAVG-first check suggests this does not matter.</li>
+    <li><b>Break year is poorly determined</b>, and the search window (1862–1996) caps the upper end of its interval.</li>
+    <li><b>Local, not global.</b> One station near a large city; urban effects are not separated, and statistics cannot identify causes.</li>
+  </ul>
+</section>
+
+<section id="conclusion">
+  <h2>Conclusion</h2>
+  <p>The Uccle record does not support a single constant warming rate. A model in which the rate increases fits better on every criterion, and the best description is a long, nearly flat period followed by warming of about 0.4 °C per decade starting somewhere between the 1970s and 1990s. The size of the change is well established; its exact date is not. What this analysis cannot do is explain <em>why</em> the rate changed or say what comes next: it describes one station’s past.</p>
+  <p><a class="btn" href="https://github.com/bianka005/uccle-warming">View code, data and figures on GitHub</a></p>
+</section>
+
+<section id="refs">
+  <h2>References and data sources</h2>
+  <ul>
+    <li>Menne, M. J., Durre, I., Vose, R. S., Gleason, B. E., &amp; Houston, T. G. (2012). An overview of the Global Historical Climatology Network-Daily database. <em>Journal of Atmospheric and Oceanic Technology</em>, 29, 897–910.</li>
+    <li>NOAA NCEI. <em>Global Historical Climatology Network – Daily (GHCN-Daily), Version 3</em>. doi:10.7289/V5D21VHZ. Station BE000006447, Uccle.</li>
+    <li>Royal Meteorological Institute of Belgium (RMI/KMI), climate pages for Uccle (meteo.be) and Belgian Climate Centre (climat.be) – used for sanity checks.</li>
+    <li>Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <em>Econometrica</em>, 55, 703–708.</li>
+    <li>Andrews, D. W. K. (1993). Tests for parameter instability and structural change with unknown change point. <em>Econometrica</em>, 61, 821–856.</li>
+    <li>Software: Python, NumPy, pandas, SciPy, statsmodels, Matplotlib.</li>
+  </ul>
+</section>
+</main>
+<footer>Individual project for Advanced Mathematics. All numbers on this page are produced by <code>src/analysis.py</code> and stored in <code>results/results.json</code>; figures by <code>src/make_figures.py</code>.</footer>
+<script src="assets/data.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
